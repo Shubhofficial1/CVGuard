@@ -1,34 +1,39 @@
-import pdfplumber
-import re
+from extractor import extract_text_from_pdf, extract_section
+from sections import academic_profile
 
-# STEP 1: Extract text from PDF
-def extract_text_from_pdf(file_path):
-    text = ""
-    with pdfplumber.open(file_path) as pdf:
-        for page in pdf.pages:
-            text += page.extract_text() + "\n"
-    print(text)
-    return text
+ALL_HEADERS = [
+    "ACADEMIC PROFILE",
+    "ACADEMIC ACHIEVEMENTS",
+    "WORK EXPERIENCE",
+    "CERTIFICATIONS, INTERNSHIPS & PROJECTS",
+    "POSITIONS OF RESPONSIBILITY",
+    "EXTRA CURRICULAR ACTIVITIES"
+]
 
-# STEP 2: Extract email using regex
-def extract_email(text):
-    pattern = r'[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+'
-    match = re.search(pattern, text)
-    return match.group() if match else "Not Found"
 
-# STEP 3: Extract phone number
-def extract_phone(text):
-    pattern = r'(\+?\d[\d -]{8,}\d)'
-    match = re.search(pattern, text)
-    return match.group() if match else "Not Found"
-
-# MAIN FUNCTION
-if __name__ == "__main__":
-    file_path = "resume.pdf"  
+def main():
+    file_path = "resume.pdf"
     text = extract_text_from_pdf(file_path)
 
-    email = extract_email(text)
-    phone = extract_phone(text)
+    # Extract Academic Profile Section
+    academic_text = extract_section(
+        text,
+        "ACADEMIC PROFILE",
+        ALL_HEADERS
+    )
 
-    print("Email:", email)
-    print("Phone:", phone)
+    if not academic_text:
+        print("ACADEMIC PROFILE section not found.")
+        return
+
+    suggestions = academic_profile.validate(academic_text)
+    print("\n--- Academic Profile Suggestions ---")
+    if not suggestions:
+        print("No issues detected.")
+    else:
+        for s in suggestions:
+            print(s)
+
+
+if __name__ == "__main__":
+    main()
